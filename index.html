@@ -436,7 +436,7 @@ const tPont=(h,sol)=>tex(2048,1214,(g,w,H)=>{const k=w/81,X=a=>(a+.5)*k,Y=b=>H-(
  const gc=(a,b,ya,c,d,yc)=>{for(const h of[.5,.78,1.06])L.push([a,ya+h,-b,c,yc+h,-d,.045,.045]);F.push([a,ya+.25,-b,c,yc+.25,-d,.03,.34])},g2=(a,b,c,d,y)=>gc(a,b,y+yB(b),c,d,y+yB(d));
  for(const y of NIV){g2(-.2,-.2,35,-.2,y);g2(38.3,-.2,80.2,-.2,y);g2(80.2,-.2,80.2,15.4,y);g2(80.2,36.2,77.8,46.6,y);for(const[b,d]of[[-.2,15.5],[15.5,31],[31,46.6]])g2(-.2,b,-.2,d,y);g2(41.7,46.6,53.5,46.6,y);g2(73.8,15.5,73.8,31,y);g2(73.8,31,73.8,36,y);if(y===9.6)g2(73.8,15.4,80.2,15.4,y);
   const n=NIV.indexOf(y),y0=n?NIV[n-1]+yB(15.5):-.05,y1=y+yB(36);for(let i=1;i<4;i++){const[b,s]=pr[i-1],[d,t]=pr[i];gc(80.25,b,lerp(y0,y1,s),80.25,d,lerp(y0,y1,t));I.push([80,lerp(y0,y1,s)-.5,-b,80,lerp(y0,y1,t)-.5,-d,.18,.6]);I.push([73.75,lerp(y0,y1,s)-.5,-b,73.75,lerp(y0,y1,t)-.5,-d,.15,.6])}}
- const mO=M.sos=std({color:0x222427,roughness:.55,metalness:.35,flatShading:true});inst(profI,mO,I,barre,SOS).name='Poteaux et poutres du silo';inst(boite,mO,B,barre,SOS).name='Contreventements et montants du silo';inst(boite,mO,L,barre,silo);inst(boite,mO,F,barre,silo);
+ const mO=M.sos=std({color:0x222427,roughness:.55,metalness:.35,flatShading:true});{const V=b=>Math.hypot(b[0]-b[3],b[2]-b[5])<.3;for(const[n,f,g,L]of[['Poteaux du silo','pot',profI,I.filter(V)],['Poutres du silo','por',profI,I.filter(b=>!V(b))],['Contreventements et montants du silo','con',boite,B]]){const k=inst(g,mO.clone(),L,barre,SOS);k.name=n;k.userData.fam=f}}inst(boite,mO,L,barre,silo);inst(boite,mO,F,barre,silo);
  // éclairage sous dalles, allumé la nuit
  M.tube=std({color:0xe8ecee,emissive:0xf2f6ff,emissiveIntensity:.05});const Tu=[];for(const y of NIV)for(let a=5;a<72;a+=10)for(const b of[8,23.6,38.8])Tu.push([a,y+yB(b)-.8,-b]);inst(boite,M.tube,Tu,q=>{O3.position.set(...q);O3.scale.set(1.5,.06,.12)},silo).castShadow=false;
 gBar.visible=false}
@@ -711,20 +711,25 @@ const uAngle=NORD;
 {const voir=uVoir(V,{Ensemble:[-16,0,10,262,-17,52],Plan:[-14,0,8,320,0,88.9],Quartier:[-10,-10,0,640,-30,34]});
  const tetes=[...meshes(shell),...meshes(haut),...meshes(inte)];
  const cT=calque(1,meshes(haut)),cF=calque(2,meshes(shell)),cA=calque(3,meshes(S,o=>o.material===lm)),cV=calque(4,meshes(S,o=>o.material===cm||o.material===cm2)),cB=calque(5,meshes(S,o=>o.userData.vois)),cE=calque(6,[...meshes(gEns),...meshes(silo,o=>o.parent.userData.ens)]),cI=calque(7,meshes(inte)),cM=calque(8,meshes(mob,o=>o.material!==cm)),cS=calque(9,meshes(silo,o=>o.parent===silo));
- let aff='complet';const special=()=>aff==='ossature'||aff==='sossature';
- const affiche=m=>{coupe(m==='cellules');const s=m==='ossature';if(s)choisir(null);CH.visible=s||m==='place';M.sos.color.set(s?0x9aa4ad:0x222427);cT.set(m!=='place');cF.set(m!=='place');cI.set(m!=='place');aff=m;isoler(s?[CH,SOS]:null);R.shadowMap.needsUpdate=true;kick(4)};
+ // ossature : couleurs communes à toutes les maquettes, dalles des trois bâtiments et du silo pour la lire sans le terrain
+ const cadrer=(...a)=>{pied(false);go(...a)},cad=(o,t)=>cadrer(...(uTel()?t:o)),FAM={pot:'pot',pou:'por',pan:'pan',sta:'con'};
+ const fams=[...CH.children.map(g=>{const k=uOss[FAM[g.userData.id]][1];meshes(g).forEach(o=>o.material.color.set(k));return[g,k,', bâtiments A, B, C']}),...SOS.children.map(m=>[m,uOss[m.userData.fam][1],''])];
+ const DAL=(()=>{const m=new T.Matrix4(),b=new T.Box3(),p=SOS.children[0];for(let i=0;i<p.count;i++){p.getMatrixAt(i,m);b.expandByPoint(new T.Vector3().setFromMatrixPosition(m))}const q=(x,z)=>{const v=silo.localToWorld(new T.Vector3(x,0,z));return[v.x,v.z]},{min:n,max:x}=b;return uDalles([...SITE.bat,[q(n.x-.4,n.z-.4),q(x.x+.4,n.z-.4),q(x.x+.4,x.z+.4),q(n.x-.4,x.z+.4)]],.05)})();DAL.visible=false;S.add(DAL);
+ let aff='complet';
+ const affiche=m=>{coupe(m==='cellules');const s=m==='ossature';if(s){choisir(null);cad([-34,0,40,268,-52,33],[-20,2,14,215,-30,40])}CH.visible=s||m==='place';DAL.visible=s;for(const o of SOS.children)o.material.color.set(s?uOss[o.userData.fam][1]:0x222427);cT.set(m!=='place');cF.set(m!=='place');cI.set(m!=='place');aff=m;isoler(s?[CH,SOS,DAL]:null);R.shadowMap.needsUpdate=true;kick(4)};
  // toiture ou façades retirées : la charpente apparaît à leur place
  const peel=c=>v=>{if(aff!=='complet'&&aff!=='place')affiche('complet');c.set(v);CH.visible=!(cT.get()&&cF.get());aff=cT.get()||cF.get()?'complet':'place';R.shadowMap.needsUpdate=true;kick(4)};
- const cadrer=(...a)=>{pied(false);go(...a)},cad=(o,t)=>cadrer(...(uTel()?t:o)),vis=g=>({get:()=>g.visible,set:v=>{g.visible=v;R.shadowMap.needsUpdate=true;kick(4)}});
+ const vis=g=>({get:()=>g.visible,set:v=>{g.visible=v;R.shadowMap.needsUpdate=true;kick(4)}});
  for(const t of tags)t.l.className='';
  const lieu=(nom,k)=>({nom,aller:()=>voir(k||nom)});
  uMonte({...uCommun(),seuls:['ossature'],nom:'Central Parc',ville:'Grand Épagny, avenue des Alpes',credit:'Environnement : © IGN',
   vues:{ensemble:()=>voir('Ensemble'),quartier:()=>voir('Quartier'),plan:()=>voir('Plan'),lieux:[lieu('Mail'),lieu('Bassin'),lieu('Parvis nord'),lieu('Entrée du giratoire'),lieu('Coursive de l’étage','Coursive'),lieu('Silo, côté RD 1508','Silo'),lieu('Toit du silo'),lieu('Vue vers les montagnes','Montagnes')]},
   projets:[
    {id:'solaire',nom:'Panneaux solaires et ombrières',statut:'Permis modificatif obtenu le 19/09/2025',court:'Panneaux solaires',...vis(pvP),voir:()=>voir('Ensemble')}],
-  modes:{liste:[{id:'complet',nom:'Complet'},{id:'cellules',nom:'Sans toiture, cellules en couleur'},{id:'place',nom:'Sans toiture, charpente en place'},{id:'ossature',nom:'Ossature seule'}],get:()=>aff,set:affiche,pied:['complet']},
+  legende:[{modes:['cellules'],liste:[...['A','B','C'].map(k=>[CAT[k],PAL[k]]),['Cellule sans enseigne connue','#8f8a84']]},{modes:['ossature','place'],liste:uLeg('pot','por','pan','con')}],
+  modes:{liste:[{id:'complet',nom:'Complet'},{id:'cellules',nom:'Sans toiture, cellules en couleur'},{id:'place',nom:'Sans toiture, ossature en place'},{id:'ossature',nom:'Ossature seule'}],get:()=>aff,set:affiche,pied:['complet']},
   elements:[{id:'toiture',nom:'Toiture',get:cT.get,set:peel(cT)},{id:'facades',nom:'Façades',get:cF.get,set:peel(cF)},{id:'silo',nom:'Parking silo',...vis(silo)},{id:'enseignes',nom:'Enseignes en façade',get:cE.get,set:cE.set},{id:'noms',nom:'Noms',get:()=>noms,set:v=>{noms=v;kick(3)}},{id:'mobilier',nom:'Mobilier et passants',get:cM.get,set:cM.set},{id:'arbres',nom:'Arbres',get:cA.get,set:cA.set},{id:'voitures',nom:'Voitures',get:cV.get,set:cV.set},{id:'voisins',nom:'Bâtiments voisins',get:cB.get,set:cB.set}],
-  reglages:[uCoupe([...tetes,...meshes(gEns)],15,()=>{if(aff!=='complet'&&aff!=='place')affiche('complet');CH.visible=true}),...[...CH.children,...SOS.children].map((e,k)=>({id:'fam'+k,replie:'Familles de la structure',nom:e.name+(k<CH.children.length?', bâtiments A, B, C':''),get:()=>e.visible,set:v=>{e.visible=v;R.shadowMap.needsUpdate=true;kick(4)}}))],
+  reglages:[uCoupe([...tetes,...meshes(gEns)],15,()=>{if(aff!=='complet'&&aff!=='place')affiche('complet');CH.visible=true}),...fams.map(([e,coul,ou],k)=>({id:'fam'+k,replie:'Familles de l’ossature',nom:e.name+ou,couleur:'#'+coul.toString(16).padStart(6,'0'),get:()=>e.visible,set:v=>{e.visible=v;R.shadowMap.needsUpdate=true;kick(4)}}))],
   recherche:{indice:'Enseigne, cellule, bâtiment',liste:()=>cells.slice().sort((a,b)=>(a.sans||0)-(b.sans||0)||a.nom.localeCompare(b.nom,'fr',{numeric:true})).map(c=>({nom:c.nom,detail:CAT[c.cat]+(c.code&&!c.sans?', cellule '+c.code:'')+(c.etage?', étage':''),couleur:c.sans?'#8f8a84':PAL[c.cat],mots:c.code,aller:()=>choisir(c,true)}))},
   presentation:[
    {titre:'Central Parc',texte:'Un centre commercial à ciel ouvert à Grand Épagny, près d’Annecy : trois bâtiments le long d’un mail et un parking silo.',faire:()=>voir('Ensemble')},
@@ -734,7 +739,7 @@ const uAngle=NORD;
    {titre:'La coursive',texte:'À l’étage, une coursive relie le parking silo aux commerces du premier étage.',faire:()=>voir('Coursive')},
    {titre:'Le parking silo',texte:'592 places sur quatre niveaux, le long de la RD 1508.',faire:()=>voir('Silo')},
 
-   {titre:'L’ossature',texte:'La structure en acier du centre et du silo, seule : poteaux, poutres, pannes et contreventements.',faire:()=>{affiche('ossature');cad([-20,2,20,230,-52,30],[-20,2,14,215,-30,40])}},
+   {titre:'L’ossature',texte:'La structure en acier du centre et du silo, seule : poteaux, poutres, pannes et contreventements.',faire:()=>affiche('ossature')},
    {titre:'Le centre la nuit',texte:'Un filet lumineux suit le pied des vitrines et les façades s’éclairent.',faire:()=>{$('#h').value=22.75;soleil(22.75);voir('Mail')}}]},
   ()=>[...cells,...tags].map(c=>({o:c,l:c.l,p:[c.lp[0],c.y+c.h+1.2,c.lp[1]],vis:existe(c)&&(c===sel||C.position.y>4&&!(c.loin&&cam.r<=(uTel()?560:300))&&!(nu&&c.cat==='S'))})),400);
 }/*UIC-FIN*/
